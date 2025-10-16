@@ -25,40 +25,32 @@ public class DogApiBreedFetcher implements BreedFetcher {
      * @throws BreedNotFoundException if the breed does not exist (or if the API call fails for any reason)
      */
     @Override
-    public List<String> getSubBreeds(String breed) {
-        final String url = String.format("https://dog.ceo/api/breed/%s/list", breed.toLowerCase());
-
+    public List<String> getSubBreeds(String breed) throws BreedNotFoundException {
+        String url = "https://dog.ceo/api/breed/" + breed.toLowerCase(Locale.ROOT) + "/list";
         Request req = new Request.Builder()
                 .url(url)
                 .get()
                 .build();
 
-        try (Response resp = client.newCall(req).execute()) {
-            if (!resp.isSuccessful() || resp.body() == null) {
-                throw new BreedFetcher.BreedNotFoundException(
-                        "HTTP error fetching sub-breeds: " + (resp != null ? resp.code() : -1));
-            }
-
+        try (Response resp = client.newCall(req).execute()) { // <-- use 'client'
+            if (!resp.isSuccessful() || resp.body() == null)
+                throw new BreedNotFoundException("HTTP error: " + resp.code());
             JSONObject root = new JSONObject(resp.body().string());
-            String status = root.optString("status", "");
-
-
-            if ("error".equalsIgnoreCase(status)) {
-                throw new BreedFetcher.BreedNotFoundException(root.optString("message", "Unknown API error"));
-            }
-
+            if ("error".equalsIgnoreCase(root.optString("status")))
+                throw new BreedNotFoundException(root.optString("message", "Breed not found: " + breed));
             JSONArray arr = root.getJSONArray("message");
-            List<String> result = new ArrayList<>(arr.length());
-            for (int i = 0; i < arr.length(); i++) {
-                result.add(arr.getString(i));
-            }
-            return result;
+            List<String> out = new ArrayList<>(arr.length());
+            for (int i = 0; i < arr.length(); i++) out.add(arr.getString(i));
+            return out;
         } catch (Exception e) {
-
-            throw new BreedFetcher.BreedNotFoundException(e.getMessage());
+            throw new BreedNotFoundException("Failed to fetch sub-breeds for " + breed, e);
         }
     }
 }
+
+
+
+
         // TODO Task 1: Complete this method based on its provided documentation
         //      and the documentation for the dog.ceo API. You may find it helpful
         //      to refer to the examples of using OkHttpClient from the last lab,

@@ -22,20 +22,20 @@ public class CachingBreedFetcher implements BreedFetcher {
     }
 
     @Override
-    public List<String> getSubBreeds(String breed) {
-        final String key = breed.toLowerCase(Locale.ROOT);
+    public List<String> getSubBreeds(String breed) throws BreedFetcher.BreedNotFoundException {
+        String key = breed.toLowerCase(java.util.Locale.ROOT);
 
         List<String> cached = cache.get(key);
         if (cached != null) return cached;
 
-        // Cache miss → call the underlying fetcher and count it
-        callsMade++;
-        List<String> subs = delegate.getSubBreeds(breed);
-
-        List<String> immutable = Collections.unmodifiableList(new ArrayList<>(subs));
-        cache.put(key, immutable);
-        return immutable;
+        callsMade++;                              // only when calling the delegate
+        List<String> subs = delegate.getSubBreeds(breed);  // may throw -> propagate
+        List<String> imm = java.util.Collections.unmodifiableList(new java.util.ArrayList<>(subs));
+        cache.put(key, imm);                      // cache success only
+        return imm;
     }
+
+
 
     public int getCallsMade() {
         return callsMade;
